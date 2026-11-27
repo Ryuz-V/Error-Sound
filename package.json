@@ -1,0 +1,178 @@
+{
+  "name": "dev-error-sound",
+  "displayName": "Error Sound",
+  "description": "Plays customizable audio effects and meme sounds whenever errors occur in your terminal, debugger, or code.",
+  "version": "0.1.0",
+  "publisher": "RyuzV",
+  "author": {
+    "name": "Developer"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Ryuz-V/Error-Sound#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ryuz-V/Error-Sound"
+  },
+  "bugs": {
+    "url": "https://github.com/Ryuz-V/Error-Sound/issues"
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "Other",
+    "Testing"
+  ],
+  "keywords": [
+    "sound",
+    "audio",
+    "error",
+    "meme",
+    "terminal",
+    "debug",
+    "productivity"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "errorSound.openSounds",
+        "title": "Error Sound: Open Sounds (Search & Play)",
+        "icon": "$(search)"
+      },
+      {
+        "command": "errorSound.toggle",
+        "title": "Error Sound: Toggle On/Off",
+        "icon": "$(unmute)"
+      },
+      {
+        "command": "errorSound.testSound",
+        "title": "Error Sound: Test Sound",
+        "icon": "$(play)"
+      },
+      {
+        "command": "errorSound.pickCustomSound",
+        "title": "Error Sound: Pick Custom Sound",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "errorSound.openSettings",
+        "title": "Error Sound: Open Settings",
+        "icon": "$(gear)"
+      }
+    ],
+    "configuration": {
+      "title": "Error Sound",
+      "properties": {
+        "errorSound.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable Error Sound effects."
+        },
+        "errorSound.selectedSound": {
+          "type": "string",
+          "default": "default",
+          "description": "The active sound effect played on error. Set to 'default' or an absolute file path."
+        },
+        "errorSound.volume": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Sound playback volume percentage (0 - 100)."
+        },
+        "errorSound.cooldownMs": {
+          "type": "integer",
+          "default": 3000,
+          "minimum": 500,
+          "maximum": 60000,
+          "description": "Cooldown period in milliseconds between sounds to prevent audio spam."
+        },
+        "errorSound.playMode": {
+          "type": "string",
+          "enum": [
+            "random",
+            "sequential",
+            "fixed"
+          ],
+          "enumDescriptions": [
+            "Play a random sound from the active playlist",
+            "Play sounds in order (round-robin)",
+            "Always play the selected sound"
+          ],
+          "default": "fixed",
+          "description": "Strategy for choosing which sound effect to play."
+        },
+        "errorSound.customSounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Absolute paths to custom audio files (.wav or .mp3). When empty, the bundled default sound is played."
+        },
+        "errorSound.triggers.terminal": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play sound when a terminal command exits with a non-zero code or matches error keywords."
+        },
+        "errorSound.triggers.debug": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play sound when the debugger stops on an unhandled exception or exits with an error."
+        },
+        "errorSound.triggers.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Play sound when new error diagnostics (DiagnosticSeverity.Error) appear in editor files."
+        },
+        "errorSound.triggers.successOnRecovery": {
+          "type": "boolean",
+          "default": false,
+          "description": "Play an optional success sound when a terminal command succeeds (exit code 0) immediately following a failure."
+        },
+        "errorSound.terminalKeywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "error",
+            "Traceback",
+            "Exception",
+            "FAILED",
+            "panic",
+            "FATAL",
+            "SyntaxError"
+          ],
+          "description": "Keywords in terminal output that trigger error sounds (when terminal shell integration provides output)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "node esbuild.js --production",
+    "compile": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "lint": "tsc --noEmit",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.93.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.3"
+  }
+}
