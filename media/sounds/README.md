@@ -1,6 +1,6 @@
 # Default Sound Assets
 
-This folder stores the bundled `.wav` audio files shipped with Error Sound.
+This folder stores the bundled audio files shipped with Error Sound (`perfect-fart.mp3` and `recovery-chime.wav`).
 
 ## Free CC0 Sound Sources
 
@@ -10,6 +10,6 @@ This folder stores the bundled `.wav` audio files shipped with Error Sound.
 
 ## OS Audio Player Notes
 
-- Windows: Uses PowerShell `System.Media.SoundPlayer` for `.wav` files and `System.Windows.Media.MediaPlayer` for `.mp3` files. PCM 16-bit 44.1kHz `.wav` files give the lowest latency.
+- Windows: Uses a persistent PowerShell audio worker with `winmm.dll` (`mciSendString`) for `.mp3` files and `System.Media.SoundPlayer` for `.wav` files.
 - macOS: Uses the built-in `afplay` utility, supporting both `.wav` and `.mp3`.
 - Linux: Uses `paplay` (PulseAudio) with a fallback to `aplay` (ALSA, `.wav` only).

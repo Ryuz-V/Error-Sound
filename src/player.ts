@@ -29,7 +29,7 @@ export class AudioPlayer {
   }
 
   public getDefaultSoundPath(): string {
-    return this.context.asAbsolutePath(path.join('media', 'sounds', 'default-error.wav'));
+    return this.context.asAbsolutePath(path.join('media', 'sounds', 'perfect-fart.mp3'));
   }
 
   public getSuccessSoundPath(): string | null {
@@ -44,7 +44,7 @@ export class AudioPlayer {
     if (fs.existsSync(defaultPath)) {
       result.push({
         id: 'default',
-        name: 'Default Error Buzz',
+        name: 'Default (perfect-fart.mp3)',
         filePath: defaultPath,
         isDefault: true
       });
@@ -195,11 +195,13 @@ export class AudioPlayer {
       }
     });
 
+    const defaultMciPath = this.getDefaultSoundPath().replace(/'/g, "''");
     const initCmd =
       'Add-Type -MemberDefinition \'[DllImport("winmm.dll", CharSet=CharSet.Auto)] public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);\' -Name WinAudio -Namespace Native; ' +
       '$sp = New-Object System.Media.SoundPlayer; ' +
       '$lastWav = ""; ' +
-      '$lastMci = ""\n';
+      `$def = '${defaultMciPath}'; ` +
+      'if (Test-Path -LiteralPath $def) { [Native.WinAudio]::mciSendString((\'open "\' + $def + \'" type mpegvideo alias errsnd\'), $null, 0, [IntPtr]::Zero) | Out-Null; $lastMci = $def } else { $lastMci = "" }\n';
 
     worker.stdin.write(initCmd);
     this.winWorker = worker;
