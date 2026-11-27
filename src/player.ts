@@ -2,8 +2,11 @@ import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { Readable, Writable } from 'stream';
 import * as vscode from 'vscode';
 import { getConfig } from './config';
+
+type WinAudioWorker = cp.ChildProcessByStdio<Writable, null, Readable>;
 
 export interface SoundItem {
   id: string;
@@ -15,9 +18,14 @@ export interface SoundItem {
 export class AudioPlayer {
   private lastPlayTimestamp = 0;
   private outputChannel: vscode.OutputChannel;
+  private winWorker: WinAudioWorker | null = null;
+  private isDisposed = false;
 
   constructor(private context: vscode.ExtensionContext) {
     this.outputChannel = vscode.window.createOutputChannel('Error Sound');
+    if (os.platform() === 'win32') {
+      this.ensureWindowsWorker();
+    }
   }
 
   public getDefaultSoundPath(): string {
@@ -87,7 +95,7 @@ export class AudioPlayer {
     }
 
     const now = Date.now();
-    if (!force && now - this.lastPlayTimestamp < config.cooldownMs) {
+    if (!force && config.cooldownMs > 0 && now - this.lastPlayTimestamp < config.cooldownMs) {
       this.outputChannel.appendLine(`[Cooldown] Suppressed sound for reason: ${reason || 'unspecified'}`);
       return false;
     }
@@ -106,7 +114,7 @@ export class AudioPlayer {
 
   public playDirect(filePath: string, volume?: number): void {
     if (!fs.existsSync(filePath)) {
-      vscode.window.showErrorMessage(`Berkas suara tidak ditemukan: ${filePath}`);
+      vscode.window.showErrorMessage(`Sound file not found: ${filePath}`);
       return;
     }
     const config = getConfig();
@@ -149,24 +157,88 @@ export class AudioPlayer {
     }
   }
 
-  private playWindows(filePath: string, volumeRatio: number): void {
-    const normalizedPath = filePath.replace(/'/g, "''");
-    let command: string;
-
-    if (filePath.toLowerCase().endsWith('.wav')) {
-      command = `(New-Object System.Media.SoundPlayer '${normalizedPath}').PlaySync()`;
-    } else {
-      const volFormatted = volumeRatio.toFixed(2);
-      command = `Add-Type -AssemblyName presentationCore; $p = New-Object System.Windows.Media.MediaPlayer; $p.Open([System.Uri]'${normalizedPath}'); $p.Volume = ${volFormatted}; $p.Play(); Start-Sleep -Milliseconds 1500`;
+  private ensureWindowsWorker(): WinAudioWorker | null {
+    if (this.isDisposed) {
+      return null;
+    }
+    if (this.winWorker && !this.winWorker.killed && this.winWorker.stdin.writable) {
+      return this.winWorker;
     }
 
-    const child = cp.spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], {
-      windowsHide: true,
-      stdio: 'ignore'
+    // Keep one warm PowerShell session alive to avoid ~700ms cold-start delay per sound.
+    const worker = cp.spawn(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-NoLogo', '-Command', '-'],
+      {
+        windowsHide: true,
+        stdio: ['pipe', 'ignore', 'pipe']
+      }
+    );
+
+    worker.stderr.on('data', (chunk: Buffer) => {
+      const msg = chunk.toString().trim();
+      if (msg) {
+        this.outputChannel.appendLine(`[Windows Audio Worker] ${msg}`);
+      }
     });
 
-    child.on('error', (err) => {
+    worker.on('exit', () => {
+      if (this.winWorker === worker) {
+        this.winWorker = null;
+      }
+    });
+
+    worker.on('error', (err) => {
       this.outputChannel.appendLine(`[Windows Audio Error] ${err.message}`);
+      if (this.winWorker === worker) {
+        this.winWorker = null;
+      }
+    });
+
+    const initCmd =
+      'Add-Type -MemberDefinition \'[DllImport("winmm.dll", CharSet=CharSet.Auto)] public static extern int mciSendString(string c, System.Text.StringBuilder r, int l, IntPtr h);\' -Name WinAudio -Namespace Native; ' +
+      '$sp = New-Object System.Media.SoundPlayer; ' +
+      '$lastWav = ""; ' +
+      '$lastMci = ""\n';
+
+    worker.stdin.write(initCmd);
+    this.winWorker = worker;
+    return worker;
+  }
+
+  private playWindows(filePath: string, volumeRatio: number): void {
+    const worker = this.ensureWindowsWorker();
+    const psSingleQuoted = filePath.replace(/'/g, "''");
+
+    if (worker && worker.stdin.writable) {
+      if (filePath.toLowerCase().endsWith('.wav')) {
+        const cmd =
+          `$p = '${psSingleQuoted}'; ` +
+          `if ($lastWav -ne $p) { $sp.SoundLocation = $p; $sp.Load(); $lastWav = $p }; ` +
+          `$sp.Play()\n`;
+        worker.stdin.write(cmd);
+        return;
+      }
+
+      const mciVolume = Math.round(volumeRatio * 1000);
+      const cmd =
+        `$p = '${psSingleQuoted}'; ` +
+        `if ($lastMci -ne $p) { ` +
+        `[Native.WinAudio]::mciSendString('close errsnd', $null, 0, [IntPtr]::Zero) | Out-Null; ` +
+        `[Native.WinAudio]::mciSendString(('open "' + $p + '" type mpegvideo alias errsnd'), $null, 0, [IntPtr]::Zero) | Out-Null; ` +
+        `$lastMci = $p ` +
+        `}; ` +
+        `[Native.WinAudio]::mciSendString('setaudio errsnd volume to ${mciVolume}', $null, 0, [IntPtr]::Zero) | Out-Null; ` +
+        `[Native.WinAudio]::mciSendString('play errsnd from 0', $null, 0, [IntPtr]::Zero) | Out-Null\n`;
+      worker.stdin.write(cmd);
+      return;
+    }
+
+    // Fallback if persistent worker could not be started.
+    const fallbackCmd = `(New-Object System.Media.SoundPlayer '${psSingleQuoted}').PlaySync()`;
+    cp.spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', fallbackCmd], {
+      windowsHide: true,
+      stdio: 'ignore'
     });
   }
 
@@ -198,6 +270,19 @@ export class AudioPlayer {
   }
 
   public dispose(): void {
+    this.isDisposed = true;
+    if (this.winWorker) {
+      try {
+        this.winWorker.stdin.write(
+          "[Native.WinAudio]::mciSendString('close errsnd', $null, 0, [IntPtr]::Zero) | Out-Null; exit\n"
+        );
+        this.winWorker.stdin.end();
+        this.winWorker.kill();
+      } catch {
+        // Worker already exited.
+      }
+      this.winWorker = null;
+    }
     this.outputChannel.dispose();
   }
 }

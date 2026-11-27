@@ -14,3 +14,4 @@ AGENTS.md
 **/*.map
 node_modules/**
 media/icon.jpg
+*.py

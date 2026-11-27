@@ -9,23 +9,27 @@ interface SoundQuickPickItem extends vscode.QuickPickItem {
   actionType?: 'sound' | 'toggle' | 'add' | 'settings';
 }
 
+const PREVIEW_TOOLTIP = 'Play / Preview Sound';
+const SET_ACTIVE_TOOLTIP = 'Set as Active Error Sound';
+const REMOVE_TOOLTIP = 'Remove from List';
+
 export async function showSoundQuickPick(
   player: AudioPlayer,
   onStatusChange?: () => void
 ): Promise<void> {
   const quickPick = vscode.window.createQuickPick<SoundQuickPickItem>();
-  quickPick.placeholder = 'Ketik untuk mencari suara...';
-  quickPick.title = 'Error Sound: Cari & Putar Suara';
+  quickPick.placeholder = 'Type to search sounds...';
+  quickPick.title = 'Error Sound: Search & Play Sounds';
   quickPick.matchOnDescription = true;
   quickPick.matchOnDetail = true;
 
   const addBtn: vscode.QuickInputButton = {
     iconPath: new vscode.ThemeIcon('add'),
-    tooltip: 'Tambah Suara Kustom (.wav / .mp3)'
+    tooltip: 'Add Custom Sound (.wav / .mp3)'
   };
   const settingsBtn: vscode.QuickInputButton = {
     iconPath: new vscode.ThemeIcon('gear'),
-    tooltip: 'Buka Pengaturan'
+    tooltip: 'Open Settings'
   };
   quickPick.buttons = [addBtn, settingsBtn];
 
@@ -35,13 +39,13 @@ export async function showSoundQuickPick(
     const items: SoundQuickPickItem[] = [];
 
     items.push({
-      label: config.enabled ? '$(unmute) Status: Aktif' : '$(mute) Status: Dibisukan',
-      description: 'Klik untuk menghidupkan / mematikan suara',
+      label: config.enabled ? '$(unmute) Status: Enabled' : '$(mute) Status: Muted',
+      description: 'Click to enable or mute sounds',
       actionType: 'toggle'
     });
 
     items.push({
-      label: 'Daftar Suara',
+      label: 'Sounds',
       kind: vscode.QuickPickItemKind.Separator
     });
 
@@ -57,27 +61,27 @@ export async function showSoundQuickPick(
       const itemButtons: vscode.QuickInputButton[] = [
         {
           iconPath: playIcon,
-          tooltip: 'Putar / Preview Suara'
+          tooltip: PREVIEW_TOOLTIP
         }
       ];
 
       if (!isSelected) {
         itemButtons.push({
           iconPath: checkIcon,
-          tooltip: 'Jadikan Suara Error Aktif'
+          tooltip: SET_ACTIVE_TOOLTIP
         });
       }
 
       if (!s.isDefault) {
         itemButtons.push({
           iconPath: trashIcon,
-          tooltip: 'Hapus dari Daftar'
+          tooltip: REMOVE_TOOLTIP
         });
       }
 
       items.push({
         label: isSelected ? `$(check) ${s.name}` : `$(play) ${s.name}`,
-        description: isSelected ? 'Suara Error Aktif' : s.isDefault ? 'Bawaan' : 'Kustom',
+        description: isSelected ? 'Active Error Sound' : s.isDefault ? 'Default' : 'Custom',
         detail: s.filePath,
         soundId: s.id,
         filePath: s.filePath,
@@ -87,19 +91,19 @@ export async function showSoundQuickPick(
     }
 
     items.push({
-      label: 'Tindakan',
+      label: 'Actions',
       kind: vscode.QuickPickItemKind.Separator
     });
 
     items.push({
-      label: '$(add) Tambah Suara Kustom Baru...',
-      description: 'Pilih file .wav atau .mp3 dari komputer',
+      label: '$(add) Add Custom Sound...',
+      description: 'Select a .wav or .mp3 file from your computer',
       actionType: 'add'
     });
 
     items.push({
-      label: '$(gear) Buka Pengaturan...',
-      description: 'Atur volume, cooldown, dan trigger',
+      label: '$(gear) Open Settings...',
+      description: 'Configure volume, cooldown, and triggers',
       actionType: 'settings'
     });
 
@@ -123,12 +127,12 @@ export async function showSoundQuickPick(
       return;
     }
 
-    if (button.tooltip === 'Putar / Preview Suara') {
+    if (button.tooltip === PREVIEW_TOOLTIP) {
       player.playDirect(item.filePath);
-    } else if (button.tooltip === 'Jadikan Suara Error Aktif' && item.soundId) {
+    } else if (button.tooltip === SET_ACTIVE_TOOLTIP && item.soundId) {
       await setSelectedSound(item.soundId, item.label.replace(/\$\([^)]+\)\s*/g, ''));
       refreshItems();
-    } else if (button.tooltip === 'Hapus dari Daftar' && item.soundId) {
+    } else if (button.tooltip === REMOVE_TOOLTIP && item.soundId) {
       await removeCustomSound(item.soundId);
       refreshItems();
     }
@@ -146,8 +150,8 @@ export async function showSoundQuickPick(
       await cfg.update('enabled', !current, vscode.ConfigurationTarget.Global);
       onStatusChange?.();
       refreshItems();
-      const statusText = !current ? 'diaktifkan' : 'dibisukan';
-      vscode.window.showInformationMessage(`Error Sound telah ${statusText}.`);
+      const statusText = !current ? 'enabled' : 'muted';
+      vscode.window.showInformationMessage(`Error Sound is now ${statusText}.`);
     } else if (selected.actionType === 'sound' && selected.filePath && selected.soundId) {
       player.playDirect(selected.filePath);
       const cleanName = selected.label.replace(/\$\([^)]+\)\s*/g, '');
@@ -168,7 +172,7 @@ export async function showSoundQuickPick(
 async function setSelectedSound(soundId: string, soundName: string): Promise<void> {
   const cfg = vscode.workspace.getConfiguration('errorSound');
   await cfg.update('selectedSound', soundId, vscode.ConfigurationTarget.Global);
-  vscode.window.showInformationMessage(`Suara error aktif diatur ke: "${soundName}"`);
+  vscode.window.showInformationMessage(`Active error sound set to "${soundName}".`);
 }
 
 async function removeCustomSound(soundPath: string): Promise<void> {
@@ -183,7 +187,7 @@ async function removeCustomSound(soundPath: string): Promise<void> {
   }
 
   vscode.window.showInformationMessage(
-    `Suara "${path.basename(soundPath)}" dihapus dari daftar suara.`
+    `Removed "${path.basename(soundPath)}" from custom sounds.`
   );
 }
 
@@ -195,7 +199,7 @@ async function pickAndAddCustomSound(
     canSelectFiles: true,
     canSelectFolders: false,
     canSelectMany: true,
-    openLabel: 'Pilih Berkas Suara (.wav / .mp3)',
+    openLabel: 'Select Audio File (.wav / .mp3)',
     filters: {
       Audio: ['wav', 'mp3']
     }
@@ -218,7 +222,7 @@ async function pickAndAddCustomSound(
   }
 
   vscode.window.showInformationMessage(
-    `Berhasil menambahkan ${newPaths.length} suara kustom.`
+    `Added ${newPaths.length} custom sound(s).`
   );
 
   onUpdated();

@@ -39,11 +39,11 @@ This extension contributes the following settings:
 - `errorSound.enabled`: Enable or disable Error Sound effects (default: `true`)
 - `errorSound.selectedSound`: Active sound played on error, set to `"default"` or a file path (default: `"default"`)
 - `errorSound.volume`: Sound playback volume from 0 to 100 (default: `80`)
-- `errorSound.cooldownMs`: Cooldown between sounds in milliseconds to prevent spam (default: `3000`)
+- `errorSound.cooldownMs`: Cooldown between sounds in milliseconds to prevent spam (default: `500`)
 - `errorSound.customSounds`: Array of absolute file paths to custom `.wav` or `.mp3` files (default: `[]`)
 - `errorSound.triggers.terminal`: Play sound on terminal command error (default: `true`)
 - `errorSound.triggers.debug`: Play sound on debugger exception or non-zero exit (default: `true`)
-- `errorSound.triggers.diagnostics`: Play sound when new editor errors appear (default: `true`)
+- `errorSound.triggers.diagnostics`: Play sound when editor errors appear or remain on edit (default: `true`)
 - `errorSound.triggers.successOnRecovery`: Play a recovery chime when a terminal command succeeds after a failure (default: `false`)
 - `errorSound.terminalKeywords`: Terminal output keywords that trigger an error sound (default: `["error", "Traceback", "Exception", "FAILED", "panic", "FATAL", "SyntaxError"]`)
 
@@ -53,7 +53,7 @@ This extension contributes the following settings:
 {
   "errorSound.enabled": true,
   "errorSound.volume": 80,
-  "errorSound.cooldownMs": 3000,
+  "errorSound.cooldownMs": 500,
   "errorSound.selectedSound": "C:\\Sounds\\vine-boom.mp3",
   "errorSound.customSounds": [
     "C:\\Sounds\\vine-boom.mp3",

@@ -1,7 +1,7 @@
 {
   "name": "dev-error-sound",
   "displayName": "Error Sound",
-  "description": "Plays customizable audio effects and meme sounds whenever errors occur in your terminal, debugger, or code.",
+  "description": "Plays customizable meme sounds whenever errors occur in your terminal, debugger, or code.",
   "version": "0.1.0",
   "publisher": "RyuzV",
   "author": {
@@ -94,10 +94,10 @@
         },
         "errorSound.cooldownMs": {
           "type": "integer",
-          "default": 3000,
-          "minimum": 500,
+          "default": 500,
+          "minimum": 0,
           "maximum": 60000,
-          "description": "Cooldown period in milliseconds between sounds to prevent audio spam."
+          "description": "Cooldown period in milliseconds between sounds (0 for no cooldown)."
         },
         "errorSound.playMode": {
           "type": "string",

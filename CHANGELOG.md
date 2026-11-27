@@ -1,7 +1,8 @@
-# Catatan Rilis Error Sound
+# Changelog
 
-## Versi 0.1.0 (Rilis Perdana)
-- Pemutar suara otomatis saat terjadi error di terminal, sesi debug, dan editor kode.
-- Pencarian dan pemilihan suara kustom (.wav / .mp3) melalui menu Quick Pick (`Error Sound: Open Sounds`).
-- Tombol pintas `Sound` pada Status Bar untuk memilih atau membisukan suara.
-- Pengaturan volume, jeda cooldown anti-spam, dan pilihan pemicu error.
+## [0.1.0] - Initial Release
+
+- Plays an audio alert on terminal command failures, debugger exceptions, and new editor diagnostic errors.
+- Adds a Quick Pick sound selector (`Error Sound: Open Sounds`) to search, preview, add, and remove custom `.wav` and `.mp3` files.
+- Adds a `Sound` status bar shortcut for quick access and mute control.
+- Supports configurable volume, anti-spam cooldown, and per-trigger toggles.

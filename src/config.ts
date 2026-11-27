@@ -23,7 +23,7 @@ export function getConfig(): ErrorSoundConfig {
   return {
     enabled: cfg.get<boolean>('enabled', true),
     volume: Math.min(100, Math.max(0, cfg.get<number>('volume', 80))),
-    cooldownMs: Math.max(500, cfg.get<number>('cooldownMs', 3000)),
+    cooldownMs: Math.max(0, cfg.get<number>('cooldownMs', 500)),
     selectedSound: cfg.get<string>('selectedSound', 'default'),
     playMode: cfg.get<PlayMode>('playMode', 'fixed'),
     customSounds: cfg.get<string[]>('customSounds', []),

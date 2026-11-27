@@ -18,11 +18,11 @@ export class StatusBarManager {
     const config = getConfig();
     if (config.enabled) {
       this.item.text = '$(unmute) Sound';
-      this.item.tooltip = 'Error Sound: Aktif (Klik untuk membuka daftar suara)';
+      this.item.tooltip = 'Error Sound: Enabled (Click to open sounds)';
       this.item.backgroundColor = undefined;
     } else {
       this.item.text = '$(mute) Sound';
-      this.item.tooltip = 'Error Sound: Dibisukan (Klik untuk membuka daftar suara / aktifkan)';
+      this.item.tooltip = 'Error Sound: Muted (Click to open sounds or unmute)';
       this.item.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
     }
   }

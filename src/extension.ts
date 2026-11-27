@@ -32,8 +32,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const current = cfg.get<boolean>('enabled', true);
     await cfg.update('enabled', !current, vscode.ConfigurationTarget.Global);
     statusBar?.update();
-    const statusMsg = !current ? 'diaktifkan' : 'dibisukan';
-    vscode.window.showInformationMessage(`Error Sound telah ${statusMsg}.`);
+    const statusMsg = !current ? 'enabled' : 'muted';
+    vscode.window.showInformationMessage(`Error Sound is now ${statusMsg}.`);
   });
 
   const testCmd = vscode.commands.registerCommand('errorSound.testSound', () => {
@@ -42,9 +42,9 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     const played = player.playErrorSound('Manual Test Sound', true);
     if (played) {
-      vscode.window.showInformationMessage('Error Sound: Memutar suara error aktif.');
+      vscode.window.showInformationMessage('Error Sound: Playing active error sound.');
     } else {
-      vscode.window.showWarningMessage('Error Sound: Tidak ada suara yang dapat diputar.');
+      vscode.window.showWarningMessage('Error Sound: No sound file available to play.');
     }
   });
 
@@ -53,7 +53,7 @@ export function activate(context: vscode.ExtensionContext): void {
       canSelectFiles: true,
       canSelectFolders: false,
       canSelectMany: true,
-      openLabel: 'Pilih Berkas Suara (.wav / .mp3)',
+      openLabel: 'Select Audio File (.wav / .mp3)',
       filters: {
         Audio: ['wav', 'mp3']
       }
@@ -75,7 +75,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 
     vscode.window.showInformationMessage(
-      `Error Sound: Berhasil menambahkan ${newPaths.length} berkas suara kustom dan menjadikannya suara aktif.`
+      `Error Sound: Added ${newPaths.length} custom sound file(s) and set as active.`
     );
   });
 
