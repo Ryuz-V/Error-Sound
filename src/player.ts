@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { Readable, Writable } from 'stream';
 import * as vscode from 'vscode';
-import { getConfig } from './config';
+import { getConfig, SoundTarget, TARGET_SETTING_KEYS } from './config';
 
 type WinAudioWorker = cp.ChildProcessByStdio<Writable, null, Readable>;
 
@@ -32,12 +32,7 @@ export class AudioPlayer {
     return this.context.asAbsolutePath(path.join('media', 'sounds', 'perfect-fart.mp3'));
   }
 
-  public getSuccessSoundPath(): string | null {
-    const p = this.context.asAbsolutePath(path.join('media', 'sounds', 'recovery-chime.wav'));
-    return fs.existsSync(p) ? p : null;
-  }
-
-  public getAllSounds(): SoundItem[] {
+  public getAllSounds(target: SoundTarget): SoundItem[] {
     const defaultPath = this.getDefaultSoundPath();
     const result: SoundItem[] = [];
 
@@ -51,7 +46,11 @@ export class AudioPlayer {
     }
 
     const config = getConfig();
-    for (const customPath of config.customSounds) {
+    const listKey = TARGET_SETTING_KEYS[target].list;
+    const targetPaths = config[listKey];
+    const mergedPaths = Array.from(new Set([...targetPaths, ...config.legacyCustomSounds]));
+
+    for (const customPath of mergedPaths) {
       try {
         if (fs.existsSync(customPath)) {
           result.push({
@@ -69,14 +68,30 @@ export class AudioPlayer {
     return result;
   }
 
-  public getSelectedSoundPath(): string {
+  public getActiveSoundId(target: SoundTarget): string {
     const config = getConfig();
-    const sounds = this.getAllSounds();
+    const activeKey = TARGET_SETTING_KEYS[target].active;
+    const targetSound = config[activeKey];
+    if (targetSound && targetSound !== 'default') {
+      return targetSound;
+    }
+    if (config.legacySelectedSound && config.legacySelectedSound !== 'default') {
+      return config.legacySelectedSound;
+    }
+    return 'default';
+  }
 
-    if (config.selectedSound && config.selectedSound !== 'default') {
-      const match = sounds.find((s) => s.id === config.selectedSound);
+  public getSelectedSoundPath(target: SoundTarget): string {
+    const activeId = this.getActiveSoundId(target);
+    const sounds = this.getAllSounds(target);
+
+    if (activeId !== 'default') {
+      const match = sounds.find((s) => s.id === activeId);
       if (match && fs.existsSync(match.filePath)) {
         return match.filePath;
+      }
+      if (fs.existsSync(activeId)) {
+        return activeId;
       }
     }
 
@@ -88,7 +103,7 @@ export class AudioPlayer {
     return this.getDefaultSoundPath();
   }
 
-  public playErrorSound(reason?: string, force = false): boolean {
+  public playErrorSound(target: SoundTarget, reason?: string, force = false): boolean {
     const config = getConfig();
     if (!config.enabled && !force) {
       return false;
@@ -101,18 +116,20 @@ export class AudioPlayer {
       config.cooldownMs > 0 &&
       now - this.lastPlayTimestamp < config.cooldownMs
     ) {
-      this.outputChannel.appendLine(`[Cooldown] Suppressed sound for reason: ${reason || 'unspecified'}`);
+      this.outputChannel.appendLine(`[Cooldown] Suppressed ${target} sound for reason: ${reason || 'unspecified'}`);
       return false;
     }
 
-    const soundPath = this.getSelectedSoundPath();
+    const soundPath = this.getSelectedSoundPath(target);
     if (!fs.existsSync(soundPath)) {
-      this.outputChannel.appendLine(`[Error] Sound file not found: ${soundPath}`);
+      this.outputChannel.appendLine(`[Error] Sound file not found for ${target}: ${soundPath}`);
       return false;
     }
 
     this.lastPlayTimestamp = now;
-    this.outputChannel.appendLine(`[Play Error Sound] Reason: ${reason || 'manual'}, File: ${path.basename(soundPath)}`);
+    this.outputChannel.appendLine(
+      `[Play ${target.toUpperCase()} Sound] Reason: ${reason || 'manual'}, File: ${path.basename(soundPath)}`
+    );
     this.executePlayback(soundPath, config.volume, !force && config.cooldownEnabled);
     return true;
   }
@@ -126,22 +143,6 @@ export class AudioPlayer {
     const vol = typeof volume === 'number' ? volume : config.volume;
     this.outputChannel.appendLine(`[Sound Preview] Playing: ${path.basename(filePath)}`);
     this.executePlayback(filePath, vol, false);
-  }
-
-  public playRecoverySound(): boolean {
-    const config = getConfig();
-    if (!config.enabled || !config.triggers.successOnRecovery) {
-      return false;
-    }
-
-    const sound = this.getSuccessSoundPath();
-    if (!sound) {
-      return false;
-    }
-
-    this.outputChannel.appendLine('[Play] Trigger: Terminal Recovery Success');
-    this.executePlayback(sound, config.volume, false);
-    return true;
   }
 
   private executePlayback(filePath: string, volume: number, preventOverlap: boolean): void {

@@ -1,6 +1,6 @@
 # Default Sound Assets
 
-This folder stores the bundled audio files shipped with Error Sound (`perfect-fart.mp3` and `recovery-chime.wav`).
+This folder stores the default audio file shipped with Error Sound (`perfect-fart.mp3`).
 
 ## Free CC0 Sound Sources
 

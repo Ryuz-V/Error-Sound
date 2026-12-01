@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
+import { SoundTarget, TARGET_SETTING_KEYS } from './config';
 import { registerErrorHighlighter } from './highlighter';
 import { AudioPlayer } from './player';
-import { showSoundQuickPick } from './quickPick';
+import { pickAndAddCustomSound, showSoundQuickPick } from './quickPick';
 import { StatusBarManager } from './statusBar';
 import { registerDebugTrigger } from './triggers/debug';
 import { registerDiagnosticsTrigger } from './triggers/diagnostics';
@@ -9,6 +10,16 @@ import { registerTerminalTrigger } from './triggers/terminal';
 
 let player: AudioPlayer | undefined;
 let statusBar: StatusBarManager | undefined;
+
+const TARGET_COMMANDS: Array<{ target: SoundTarget; testCmd: string; pickCmd: string }> = [
+  { target: 'code', testCmd: 'errorSound.testCodeSound', pickCmd: 'errorSound.pickCustomCodeSound' },
+  {
+    target: 'terminal',
+    testCmd: 'errorSound.testTerminalSound',
+    pickCmd: 'errorSound.pickCustomTerminalSound'
+  },
+  { target: 'debug', testCmd: 'errorSound.testDebugSound', pickCmd: 'errorSound.pickCustomDebugSound' }
+];
 
 export function activate(context: vscode.ExtensionContext): void {
   player = new AudioPlayer(context);
@@ -19,15 +30,12 @@ export function activate(context: vscode.ExtensionContext): void {
   registerDiagnosticsTrigger(context, player);
   registerErrorHighlighter(context);
 
-  const openSoundsCmd = vscode.commands.registerCommand(
-    'errorSound.openSounds',
-    () => {
-      if (!player) {
-        return;
-      }
-      showSoundQuickPick(player, () => statusBar?.update());
+  const openSoundsCmd = vscode.commands.registerCommand('errorSound.openSounds', () => {
+    if (!player) {
+      return;
     }
-  );
+    showSoundQuickPick(player, () => statusBar?.update());
+  });
 
   const toggleCmd = vscode.commands.registerCommand('errorSound.toggle', async () => {
     const cfg = vscode.workspace.getConfiguration('errorSound');
@@ -38,47 +46,29 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.showInformationMessage(`Error Sound is now ${statusMsg}.`);
   });
 
-  const testCmd = vscode.commands.registerCommand('errorSound.testSound', () => {
-    if (!player) {
-      return;
-    }
-    const played = player.playErrorSound('Manual Test Sound', true);
-    if (played) {
-      vscode.window.showInformationMessage('Error Sound: Playing active error sound.');
-    } else {
-      vscode.window.showWarningMessage('Error Sound: No sound file available to play.');
-    }
-  });
+  const targetDisposables = TARGET_COMMANDS.flatMap(({ target, testCmd, pickCmd }) => {
+    const label = TARGET_SETTING_KEYS[target].label;
 
-  const pickSoundCmd = vscode.commands.registerCommand('errorSound.pickCustomSound', async () => {
-    const uris = await vscode.window.showOpenDialog({
-      canSelectFiles: true,
-      canSelectFolders: false,
-      canSelectMany: true,
-      openLabel: 'Select Audio File (.wav / .mp3)',
-      filters: {
-        Audio: ['wav', 'mp3']
+    const testDisposable = vscode.commands.registerCommand(testCmd, () => {
+      if (!player) {
+        return;
+      }
+      const played = player.playErrorSound(target, `Manual Test ${label} Sound`, true);
+      if (played) {
+        vscode.window.showInformationMessage(`Error Sound: Playing active ${label} error sound.`);
+      } else {
+        vscode.window.showWarningMessage(`Error Sound: No ${label} sound file available to play.`);
       }
     });
 
-    if (!uris || uris.length === 0) {
-      return;
-    }
+    const pickDisposable = vscode.commands.registerCommand(pickCmd, async () => {
+      if (!player) {
+        return;
+      }
+      await pickAndAddCustomSound(player, target);
+    });
 
-    const cfg = vscode.workspace.getConfiguration('errorSound');
-    const currentList = cfg.get<string[]>('customSounds', []);
-    const newPaths = uris.map((u) => u.fsPath);
-    const combined = Array.from(new Set([...currentList, ...newPaths]));
-
-    await cfg.update('customSounds', combined, vscode.ConfigurationTarget.Global);
-    if (newPaths.length > 0) {
-      await cfg.update('selectedSound', newPaths[0], vscode.ConfigurationTarget.Global);
-      player?.playDirect(newPaths[0]);
-    }
-
-    vscode.window.showInformationMessage(
-      `Error Sound: Added ${newPaths.length} custom sound file(s) and set as active.`
-    );
+    return [testDisposable, pickDisposable];
   });
 
   const settingsCmd = vscode.commands.registerCommand('errorSound.openSettings', () => {
@@ -96,8 +86,7 @@ export function activate(context: vscode.ExtensionContext): void {
     statusBar,
     openSoundsCmd,
     toggleCmd,
-    testCmd,
-    pickSoundCmd,
+    ...targetDisposables,
     settingsCmd,
     configWatcher
   );

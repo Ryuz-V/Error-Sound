@@ -34,7 +34,7 @@ export function registerDebugTrigger(
           }
 
           if (msg.event === 'stopped' && msg.body?.reason === 'exception') {
-            player.playErrorSound('Debugger exception caught');
+            player.playErrorSound('debug', 'Debugger exception caught');
             return;
           }
 
@@ -43,12 +43,12 @@ export function registerDebugTrigger(
             typeof msg.body?.exitCode === 'number' &&
             msg.body.exitCode !== 0
           ) {
-            player.playErrorSound(`Debugger exited with code ${msg.body.exitCode}`);
+            player.playErrorSound('debug', `Debugger exited with code ${msg.body.exitCode}`);
             return;
           }
 
           if (msg.event === 'output' && msg.body?.category === 'stderr') {
-            player.playErrorSound('Debugger output stderr');
+            player.playErrorSound('debug', 'Debugger output stderr');
             return;
           }
         }

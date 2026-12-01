@@ -65,7 +65,7 @@ export function registerDiagnosticsTrigger(
 
       if (currentErrorCount > 0) {
         editedUris.delete(uriStr);
-        player.playErrorSound(`Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
+        player.playErrorSound('code', `Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
       } else {
         // Keep editedUris briefly in case a slower language server publishes errors slightly after typing stops.
         setTimeout(() => {
@@ -107,7 +107,7 @@ export function registerDiagnosticsTrigger(
         editedUris.delete(uriStr);
 
         if (currentErrorCount > 0) {
-          player.playErrorSound(`Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
+          player.playErrorSound('code', `Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
           break;
         }
         continue;
@@ -116,7 +116,7 @@ export function registerDiagnosticsTrigger(
       // Ignore initial diagnostic scan when opening an untouched file.
       if (previousErrorCount !== undefined && currentErrorCount > previousErrorCount) {
         const delta = currentErrorCount - previousErrorCount;
-        player.playErrorSound(`Diagnostics: +${delta} error(s) in ${uri.fsPath}`);
+        player.playErrorSound('code', `Diagnostics: +${delta} error(s) in ${uri.fsPath}`);
         break;
       }
     }

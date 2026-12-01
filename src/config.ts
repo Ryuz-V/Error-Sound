@@ -1,6 +1,19 @@
 import * as vscode from 'vscode';
 
-export type PlayMode = 'random' | 'sequential' | 'fixed';
+export type SoundTarget = 'code' | 'terminal' | 'debug';
+
+export const TARGET_SETTING_KEYS: Record<
+  SoundTarget,
+  {
+    active: 'codeSound' | 'terminalSound' | 'debugSound';
+    list: 'customCodeSounds' | 'customTerminalSounds' | 'customDebugSounds';
+    label: string;
+  }
+> = {
+  code: { active: 'codeSound', list: 'customCodeSounds', label: 'Code' },
+  terminal: { active: 'terminalSound', list: 'customTerminalSounds', label: 'Terminal' },
+  debug: { active: 'debugSound', list: 'customDebugSounds', label: 'Debugger' }
+};
 
 export interface ErrorSoundConfig {
   enabled: boolean;
@@ -8,14 +21,18 @@ export interface ErrorSoundConfig {
   volume: number;
   cooldownEnabled: boolean;
   cooldownMs: number;
-  selectedSound: string;
-  playMode: PlayMode;
-  customSounds: string[];
+  codeSound: string;
+  terminalSound: string;
+  debugSound: string;
+  customCodeSounds: string[];
+  customTerminalSounds: string[];
+  customDebugSounds: string[];
+  legacySelectedSound: string;
+  legacyCustomSounds: string[];
   triggers: {
     terminal: boolean;
     debug: boolean;
     diagnostics: boolean;
-    successOnRecovery: boolean;
   };
   terminalKeywords: string[];
 }
@@ -28,14 +45,18 @@ export function getConfig(): ErrorSoundConfig {
     volume: Math.min(100, Math.max(0, cfg.get<number>('volume', 80))),
     cooldownEnabled: cfg.get<boolean>('cooldownEnabled', true),
     cooldownMs: Math.max(0, cfg.get<number>('cooldownMs', 2500)),
-    selectedSound: cfg.get<string>('selectedSound', 'default'),
-    playMode: cfg.get<PlayMode>('playMode', 'fixed'),
-    customSounds: cfg.get<string[]>('customSounds', []),
+    codeSound: cfg.get<string>('codeSound', 'default'),
+    terminalSound: cfg.get<string>('terminalSound', 'default'),
+    debugSound: cfg.get<string>('debugSound', 'default'),
+    customCodeSounds: cfg.get<string[]>('customCodeSounds', []),
+    customTerminalSounds: cfg.get<string[]>('customTerminalSounds', []),
+    customDebugSounds: cfg.get<string[]>('customDebugSounds', []),
+    legacySelectedSound: cfg.get<string>('selectedSound', 'default'),
+    legacyCustomSounds: cfg.get<string[]>('customSounds', []),
     triggers: {
       terminal: cfg.get<boolean>('triggers.terminal', true),
       debug: cfg.get<boolean>('triggers.debug', true),
-      diagnostics: cfg.get<boolean>('triggers.diagnostics', true),
-      successOnRecovery: cfg.get<boolean>('triggers.successOnRecovery', false)
+      diagnostics: cfg.get<boolean>('triggers.diagnostics', true)
     },
     terminalKeywords: cfg.get<string[]>('terminalKeywords', [
       'error',

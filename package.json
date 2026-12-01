@@ -1,7 +1,7 @@
 {
   "name": "dev-error-sound",
   "displayName": "Error Sound",
-  "description": "Plays customizable meme sounds whenever errors occur in your terminal, debugger, or code.",
+  "description": "Plays customizable error sounds whenever errors occur in your terminal, debugger, or code.",
   "version": "0.1.0",
   "publisher": "RyuzV",
   "author": {
@@ -52,19 +52,39 @@
         "icon": "$(search)"
       },
       {
-        "command": "errorSound.toggle",
-        "title": "Error Sound: Toggle On/Off",
-        "icon": "$(unmute)"
+        "command": "errorSound.pickCustomCodeSound",
+        "title": "Error Sound: Pick Custom Code Sound",
+        "icon": "$(file-media)"
       },
       {
-        "command": "errorSound.testSound",
-        "title": "Error Sound: Test Sound",
+        "command": "errorSound.pickCustomTerminalSound",
+        "title": "Error Sound: Pick Custom Terminal Sound",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "errorSound.pickCustomDebugSound",
+        "title": "Error Sound: Pick Custom Debugger Sound",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "errorSound.testCodeSound",
+        "title": "Error Sound: Test Code Sound",
         "icon": "$(play)"
       },
       {
-        "command": "errorSound.pickCustomSound",
-        "title": "Error Sound: Pick Custom Sound",
-        "icon": "$(file-media)"
+        "command": "errorSound.testTerminalSound",
+        "title": "Error Sound: Test Terminal Sound",
+        "icon": "$(play)"
+      },
+      {
+        "command": "errorSound.testDebugSound",
+        "title": "Error Sound: Test Debugger Sound",
+        "icon": "$(play)"
+      },
+      {
+        "command": "errorSound.toggle",
+        "title": "Error Sound: Toggle On/Off",
+        "icon": "$(unmute)"
       },
       {
         "command": "errorSound.openSettings",
@@ -85,11 +105,6 @@
           "default": true,
           "description": "Draw a bordered highlight box around error ranges in the editor."
         },
-        "errorSound.selectedSound": {
-          "type": "string",
-          "default": "default",
-          "description": "The active sound effect played on error. Set to 'default' or an absolute file path."
-        },
         "errorSound.volume": {
           "type": "integer",
           "default": 80,
@@ -109,28 +124,44 @@
           "maximum": 60000,
           "description": "Cooldown period in milliseconds between sounds when Cooldown Enabled is turned on."
         },
-        "errorSound.playMode": {
+        "errorSound.codeSound": {
           "type": "string",
-          "enum": [
-            "random",
-            "sequential",
-            "fixed"
-          ],
-          "enumDescriptions": [
-            "Play a random sound from the active playlist",
-            "Play sounds in order (round-robin)",
-            "Always play the selected sound"
-          ],
-          "default": "fixed",
-          "description": "Strategy for choosing which sound effect to play."
+          "default": "default",
+          "description": "Active sound played on Code/Editor errors. Set to 'default' or an absolute file path."
         },
-        "errorSound.customSounds": {
+        "errorSound.customCodeSounds": {
           "type": "array",
           "items": {
             "type": "string"
           },
           "default": [],
-          "description": "Absolute paths to custom audio files (.wav or .mp3). When empty, the bundled default sound is played."
+          "description": "Absolute paths to custom audio files (.wav or .mp3) for Code errors."
+        },
+        "errorSound.terminalSound": {
+          "type": "string",
+          "default": "default",
+          "description": "Active sound played on Terminal errors. Set to 'default' or an absolute file path."
+        },
+        "errorSound.customTerminalSounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Absolute paths to custom audio files (.wav or .mp3) for Terminal errors."
+        },
+        "errorSound.debugSound": {
+          "type": "string",
+          "default": "default",
+          "description": "Active sound played on Debugger errors (exceptions, stderr, or non-zero exit). Set to 'default' or an absolute file path."
+        },
+        "errorSound.customDebugSounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Absolute paths to custom audio files (.wav or .mp3) for Debugger errors."
         },
         "errorSound.triggers.terminal": {
           "type": "boolean",
@@ -146,11 +177,6 @@
           "type": "boolean",
           "default": true,
           "description": "Play sound when new error diagnostics (DiagnosticSeverity.Error) appear in editor files."
-        },
-        "errorSound.triggers.successOnRecovery": {
-          "type": "boolean",
-          "default": false,
-          "description": "Play an optional success sound when a terminal command succeeds (exit code 0) immediately following a failure."
         },
         "errorSound.terminalKeywords": {
           "type": "array",
