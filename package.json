@@ -80,6 +80,11 @@
           "default": true,
           "description": "Enable or disable Error Sound effects."
         },
+        "errorSound.highlightErrors": {
+          "type": "boolean",
+          "default": true,
+          "description": "Draw a bordered highlight box around error ranges in the editor."
+        },
         "errorSound.selectedSound": {
           "type": "string",
           "default": "default",
@@ -92,12 +97,17 @@
           "maximum": 100,
           "description": "Sound playback volume percentage (0 - 100)."
         },
+        "errorSound.cooldownEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Turn cooldown on or off to prevent rapid sound spam."
+        },
         "errorSound.cooldownMs": {
           "type": "integer",
-          "default": 500,
+          "default": 2500,
           "minimum": 0,
           "maximum": 60000,
-          "description": "Cooldown period in milliseconds between sounds (0 for no cooldown)."
+          "description": "Cooldown period in milliseconds between sounds when Cooldown Enabled is turned on."
         },
         "errorSound.playMode": {
           "type": "string",

@@ -4,7 +4,9 @@ export type PlayMode = 'random' | 'sequential' | 'fixed';
 
 export interface ErrorSoundConfig {
   enabled: boolean;
+  highlightErrors: boolean;
   volume: number;
+  cooldownEnabled: boolean;
   cooldownMs: number;
   selectedSound: string;
   playMode: PlayMode;
@@ -22,8 +24,10 @@ export function getConfig(): ErrorSoundConfig {
   const cfg = vscode.workspace.getConfiguration('errorSound');
   return {
     enabled: cfg.get<boolean>('enabled', true),
+    highlightErrors: cfg.get<boolean>('highlightErrors', true),
     volume: Math.min(100, Math.max(0, cfg.get<number>('volume', 80))),
-    cooldownMs: Math.max(0, cfg.get<number>('cooldownMs', 500)),
+    cooldownEnabled: cfg.get<boolean>('cooldownEnabled', true),
+    cooldownMs: Math.max(0, cfg.get<number>('cooldownMs', 2500)),
     selectedSound: cfg.get<string>('selectedSound', 'default'),
     playMode: cfg.get<PlayMode>('playMode', 'fixed'),
     customSounds: cfg.get<string[]>('customSounds', []),

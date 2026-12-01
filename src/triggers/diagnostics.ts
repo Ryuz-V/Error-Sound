@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import { getConfig } from '../config';
 import { AudioPlayer } from '../player';
 
-const EDIT_FALLBACK_DELAY_MS = 280;
+const TYPING_SETTLE_MS = 350;
+const SPAM_FALLBACK_MS = 250;
 
 export function registerDiagnosticsTrigger(
   context: vscode.ExtensionContext,
@@ -10,13 +11,14 @@ export function registerDiagnosticsTrigger(
 ): void {
   const errorCountsByUri = new Map<string, number>();
   const editedUris = new Set<string>();
-  const fallbackTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  const lastEditTimestampByUri = new Map<string, number>();
+  const settleTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  const clearFallbackTimer = (uriStr: string): void => {
-    const timer = fallbackTimers.get(uriStr);
+  const clearSettleTimer = (uriStr: string): void => {
+    const timer = settleTimers.get(uriStr);
     if (timer) {
       clearTimeout(timer);
-      fallbackTimers.delete(uriStr);
+      settleTimers.delete(uriStr);
     }
   };
 
@@ -38,30 +40,41 @@ export function registerDiagnosticsTrigger(
 
     const uri = e.document.uri;
     const uriStr = uri.toString();
-    editedUris.add(uriStr);
-    clearFallbackTimer(uriStr);
+    const now = Date.now();
 
-    // Some language servers skip republishing when an edit leaves the exact same error intact.
+    editedUris.add(uriStr);
+    lastEditTimestampByUri.set(uriStr, now);
+    clearSettleTimer(uriStr);
+
+    const delayMs = config.cooldownEnabled ? TYPING_SETTLE_MS : SPAM_FALLBACK_MS;
+
     const timer = setTimeout(() => {
-      fallbackTimers.delete(uriStr);
+      settleTimers.delete(uriStr);
       if (!editedUris.has(uriStr)) {
         return;
       }
-      editedUris.delete(uriStr);
 
       const cfg = getConfig();
       if (!cfg.enabled || !cfg.triggers.diagnostics) {
+        editedUris.delete(uriStr);
         return;
       }
 
       const currentErrorCount = countErrors(uri);
       errorCountsByUri.set(uriStr, currentErrorCount);
-      if (currentErrorCount > 0) {
-        player.playErrorSound(`Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
-      }
-    }, EDIT_FALLBACK_DELAY_MS);
 
-    fallbackTimers.set(uriStr, timer);
+      if (currentErrorCount > 0) {
+        editedUris.delete(uriStr);
+        player.playErrorSound(`Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
+      } else {
+        // Keep editedUris briefly in case a slower language server publishes errors slightly after typing stops.
+        setTimeout(() => {
+          editedUris.delete(uriStr);
+        }, 650);
+      }
+    }, delayMs);
+
+    settleTimers.set(uriStr, timer);
   });
 
   const diagnosticDisposable = vscode.languages.onDidChangeDiagnostics((e) => {
@@ -70,20 +83,29 @@ export function registerDiagnosticsTrigger(
       return;
     }
 
+    const now = Date.now();
+
     for (const uri of e.uris) {
       if (uri.scheme !== 'file') {
         continue;
       }
 
       const uriStr = uri.toString();
-      clearFallbackTimer(uriStr);
-
       const currentErrorCount = countErrors(uri);
       const previousErrorCount = errorCountsByUri.get(uriStr);
-      const wasEdited = editedUris.delete(uriStr);
       errorCountsByUri.set(uriStr, currentErrorCount);
 
-      if (wasEdited) {
+      if (editedUris.has(uriStr)) {
+        const lastEdit = lastEditTimestampByUri.get(uriStr) ?? 0;
+
+        // When cooldown is enabled, wait until keystrokes pause so mid-word typing does not fire repeatedly.
+        if (config.cooldownEnabled && now - lastEdit < TYPING_SETTLE_MS) {
+          continue;
+        }
+
+        clearSettleTimer(uriStr);
+        editedUris.delete(uriStr);
+
         if (currentErrorCount > 0) {
           player.playErrorSound(`Diagnostics: ${currentErrorCount} error(s) in ${uri.fsPath}`);
           break;
@@ -102,16 +124,17 @@ export function registerDiagnosticsTrigger(
 
   const closeDisposable = vscode.workspace.onDidCloseTextDocument((doc) => {
     const uriStr = doc.uri.toString();
-    clearFallbackTimer(uriStr);
+    clearSettleTimer(uriStr);
     editedUris.delete(uriStr);
+    lastEditTimestampByUri.delete(uriStr);
     errorCountsByUri.delete(uriStr);
   });
 
   const timerCleanup = new vscode.Disposable(() => {
-    for (const timer of fallbackTimers.values()) {
+    for (const timer of settleTimers.values()) {
       clearTimeout(timer);
     }
-    fallbackTimers.clear();
+    settleTimers.clear();
   });
 
   context.subscriptions.push(

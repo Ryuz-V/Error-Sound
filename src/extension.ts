@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { registerErrorHighlighter } from './highlighter';
 import { AudioPlayer } from './player';
 import { showSoundQuickPick } from './quickPick';
 import { StatusBarManager } from './statusBar';
@@ -16,6 +17,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerTerminalTrigger(context, player);
   registerDebugTrigger(context, player);
   registerDiagnosticsTrigger(context, player);
+  registerErrorHighlighter(context);
 
   const openSoundsCmd = vscode.commands.registerCommand(
     'errorSound.openSounds',

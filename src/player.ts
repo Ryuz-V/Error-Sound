@@ -95,7 +95,12 @@ export class AudioPlayer {
     }
 
     const now = Date.now();
-    if (!force && config.cooldownMs > 0 && now - this.lastPlayTimestamp < config.cooldownMs) {
+    if (
+      !force &&
+      config.cooldownEnabled &&
+      config.cooldownMs > 0 &&
+      now - this.lastPlayTimestamp < config.cooldownMs
+    ) {
       this.outputChannel.appendLine(`[Cooldown] Suppressed sound for reason: ${reason || 'unspecified'}`);
       return false;
     }
@@ -108,7 +113,7 @@ export class AudioPlayer {
 
     this.lastPlayTimestamp = now;
     this.outputChannel.appendLine(`[Play Error Sound] Reason: ${reason || 'manual'}, File: ${path.basename(soundPath)}`);
-    this.executePlayback(soundPath, config.volume);
+    this.executePlayback(soundPath, config.volume, !force && config.cooldownEnabled);
     return true;
   }
 
@@ -120,7 +125,7 @@ export class AudioPlayer {
     const config = getConfig();
     const vol = typeof volume === 'number' ? volume : config.volume;
     this.outputChannel.appendLine(`[Sound Preview] Playing: ${path.basename(filePath)}`);
-    this.executePlayback(filePath, vol);
+    this.executePlayback(filePath, vol, false);
   }
 
   public playRecoverySound(): boolean {
@@ -135,17 +140,17 @@ export class AudioPlayer {
     }
 
     this.outputChannel.appendLine('[Play] Trigger: Terminal Recovery Success');
-    this.executePlayback(sound, config.volume);
+    this.executePlayback(sound, config.volume, false);
     return true;
   }
 
-  private executePlayback(filePath: string, volume: number): void {
+  private executePlayback(filePath: string, volume: number, preventOverlap: boolean): void {
     const platform = os.platform();
     const volumeRatio = Math.max(0, Math.min(1, volume / 100));
 
     try {
       if (platform === 'win32') {
-        this.playWindows(filePath, volumeRatio);
+        this.playWindows(filePath, volumeRatio, preventOverlap);
       } else if (platform === 'darwin') {
         this.playDarwin(filePath, volumeRatio);
       } else {
@@ -208,7 +213,7 @@ export class AudioPlayer {
     return worker;
   }
 
-  private playWindows(filePath: string, volumeRatio: number): void {
+  private playWindows(filePath: string, volumeRatio: number, preventOverlap: boolean): void {
     const worker = this.ensureWindowsWorker();
     const psSingleQuoted = filePath.replace(/'/g, "''");
 
@@ -223,6 +228,10 @@ export class AudioPlayer {
       }
 
       const mciVolume = Math.round(volumeRatio * 1000);
+      const overlapGuard = preventOverlap
+        ? `$modeBuf = New-Object System.Text.StringBuilder 32; [Native.WinAudio]::mciSendString('status errsnd mode', $modeBuf, 32, [IntPtr]::Zero) | Out-Null; if ($modeBuf.ToString() -ne 'playing') { `
+        : 'if ($true) { ';
+
       const cmd =
         `$p = '${psSingleQuoted}'; ` +
         `if ($lastMci -ne $p) { ` +
@@ -230,8 +239,10 @@ export class AudioPlayer {
         `[Native.WinAudio]::mciSendString(('open "' + $p + '" type mpegvideo alias errsnd'), $null, 0, [IntPtr]::Zero) | Out-Null; ` +
         `$lastMci = $p ` +
         `}; ` +
+        overlapGuard +
         `[Native.WinAudio]::mciSendString('setaudio errsnd volume to ${mciVolume}', $null, 0, [IntPtr]::Zero) | Out-Null; ` +
-        `[Native.WinAudio]::mciSendString('play errsnd from 0', $null, 0, [IntPtr]::Zero) | Out-Null\n`;
+        `[Native.WinAudio]::mciSendString('play errsnd from 0', $null, 0, [IntPtr]::Zero) | Out-Null ` +
+        `}\n`;
       worker.stdin.write(cmd);
       return;
     }
