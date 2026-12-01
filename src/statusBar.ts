@@ -9,7 +9,7 @@ export class StatusBarManager {
       vscode.StatusBarAlignment.Right,
       100
     );
-    this.item.command = 'errorSound.openSounds';
+    this.item.command = 'errorSound.toggle';
     this.update();
     this.item.show();
   }
@@ -18,11 +18,11 @@ export class StatusBarManager {
     const config = getConfig();
     if (config.enabled) {
       this.item.text = '$(unmute) Sound';
-      this.item.tooltip = 'Error Sound: Enabled (Click to open sounds)';
+      this.item.tooltip = 'Error Sound: Enabled (Click to mute)';
       this.item.backgroundColor = undefined;
     } else {
       this.item.text = '$(mute) Sound';
-      this.item.tooltip = 'Error Sound: Muted (Click to open sounds or unmute)';
+      this.item.tooltip = 'Error Sound: Muted (Click to enable)';
       this.item.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
     }
   }

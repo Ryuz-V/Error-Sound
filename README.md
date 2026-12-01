@@ -10,7 +10,7 @@ Plays a funny sound every time you hit an error in your code, terminal, or debug
 - Catches unhandled debugger exceptions, stderr output, and non-zero debug exit codes.
 - Tracks editor diagnostics, highlights active error lines with a bordered box, and triggers audio when errors appear or remain after an edit.
 - Includes an on/off cooldown toggle and configurable delay so rapid errors do not spam overlapping audio.
-- Provides a Quick Pick sound selector and status bar shortcut (`Sound`) to preview, add, or mute custom `.wav` and `.mp3` files.
+- Provides separate commands to pick custom `.wav` and `.mp3` files for Code, Terminal, and Debugger, plus a status bar shortcut (`Sound`) to mute or unmute.
 
 ## How To Use?
 
@@ -18,22 +18,17 @@ Easy, just type whatever you like until you get an error and you will hear the s
 
 ## Adding Your Own Sound File
 
-1. Click **`Sound`** in the bottom-right Status Bar (or press `Ctrl + Shift + P` and choose `Error Sound: Open Sounds (Search & Play)`).
-2. Choose **`Add Custom Code Sound...`**, **`Add Custom Terminal Sound...`**, or **`Add Custom Debugger Sound...`** (or run the corresponding `Error Sound: Pick Custom ... Sound` command).
-3. Select any sound under the **Code Error Sound**, **Terminal Error Sound**, or **Debugger Error Sound** section to test it and set it as active.
-4. Need quiet time? Run `Error Sound: Toggle On/Off` to mute or unmute sounds anytime.
+1. Press `Ctrl + Shift + P` and run `Error Sound: Pick Custom Code Sound`, `Error Sound: Pick Custom Terminal Sound`, or `Error Sound: Pick Custom Debugger Sound`.
+2. Choose one or more `.wav` or `.mp3` files from your computer to activate them immediately.
+3. Need quiet time? Click **`Sound`** in the bottom-right Status Bar or run `Error Sound: Toggle On/Off` to mute or unmute sounds anytime.
 
 ## Commands
 
 Open the Command Palette (`Ctrl + Shift + P`) and run:
 
-- `Error Sound: Open Sounds (Search & Play)`: Search, preview, add, and select active Code, Terminal, and Debugger error sounds.
 - `Error Sound: Pick Custom Code Sound`: Add custom `.wav` or `.mp3` files for Code errors.
 - `Error Sound: Pick Custom Terminal Sound`: Add custom `.wav` or `.mp3` files for Terminal errors.
 - `Error Sound: Pick Custom Debugger Sound`: Add custom `.wav` or `.mp3` files for Debugger errors.
-- `Error Sound: Test Code Sound`: Play the currently selected Code error sound.
-- `Error Sound: Test Terminal Sound`: Play the currently selected Terminal error sound.
-- `Error Sound: Test Debugger Sound`: Play the currently selected Debugger error sound.
 - `Error Sound: Toggle On/Off`: Enable or mute all error sounds.
 - `Error Sound: Open Settings`: Open Error Sound configuration in VS Code Settings.
 

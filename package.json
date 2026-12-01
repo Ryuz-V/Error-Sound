@@ -47,11 +47,6 @@
   "contributes": {
     "commands": [
       {
-        "command": "errorSound.openSounds",
-        "title": "Error Sound: Open Sounds (Search & Play)",
-        "icon": "$(search)"
-      },
-      {
         "command": "errorSound.pickCustomCodeSound",
         "title": "Error Sound: Pick Custom Code Sound",
         "icon": "$(file-media)"
@@ -65,21 +60,6 @@
         "command": "errorSound.pickCustomDebugSound",
         "title": "Error Sound: Pick Custom Debugger Sound",
         "icon": "$(debug-alt)"
-      },
-      {
-        "command": "errorSound.testCodeSound",
-        "title": "Error Sound: Test Code Sound",
-        "icon": "$(play)"
-      },
-      {
-        "command": "errorSound.testTerminalSound",
-        "title": "Error Sound: Test Terminal Sound",
-        "icon": "$(play)"
-      },
-      {
-        "command": "errorSound.testDebugSound",
-        "title": "Error Sound: Test Debugger Sound",
-        "icon": "$(play)"
       },
       {
         "command": "errorSound.toggle",
