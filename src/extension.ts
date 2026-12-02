@@ -55,14 +55,34 @@ export function activate(context: vscode.ExtensionContext): void {
   registerDiagnosticsTrigger(context, player);
   registerErrorHighlighter(context);
 
-  const toggleCmd = vscode.commands.registerCommand('errorSound.toggle', async () => {
-    const cfg = vscode.workspace.getConfiguration('errorSound');
-    const current = cfg.get<boolean>('enabled', true);
-    await cfg.update('enabled', !current, vscode.ConfigurationTarget.Global);
-    statusBar?.update();
-    const statusMsg = !current ? 'enabled' : 'muted';
-    vscode.window.showInformationMessage(`Error Sound is now ${statusMsg}.`);
-  });
+  const registerBooleanToggle = (
+    command: string,
+    settingKey: 'enabled' | 'cooldownEnabled',
+    getMessage: (nextValue: boolean) => string,
+    afterUpdate?: () => void
+  ): vscode.Disposable =>
+    vscode.commands.registerCommand(command, async () => {
+      const cfg = vscode.workspace.getConfiguration('errorSound');
+      const current = cfg.get<boolean>(settingKey, true);
+      const nextValue = !current;
+      await cfg.update(settingKey, nextValue, vscode.ConfigurationTarget.Global);
+      afterUpdate?.();
+      vscode.window.showInformationMessage(getMessage(nextValue));
+    });
+
+  const toggleCmd = registerBooleanToggle(
+    'errorSound.toggle',
+    'enabled',
+    (enabled) => `Error Sound is now ${enabled ? 'enabled' : 'muted'}.`,
+    () => statusBar?.update()
+  );
+
+  const toggleCooldownCmd = registerBooleanToggle(
+    'errorSound.toggleCooldown',
+    'cooldownEnabled',
+    (enabled) =>
+      `Error Sound: Cooldown is now ${enabled ? 'enabled' : 'disabled'}.`
+  );
 
   const pickDisposables = PICK_COMMANDS.map(({ target, command }) =>
     vscode.commands.registerCommand(command, async () => {
@@ -87,6 +107,7 @@ export function activate(context: vscode.ExtensionContext): void {
     player,
     statusBar,
     toggleCmd,
+    toggleCooldownCmd,
     ...pickDisposables,
     settingsCmd,
     configWatcher

@@ -67,6 +67,11 @@
         "icon": "$(unmute)"
       },
       {
+        "command": "errorSound.toggleCooldown",
+        "title": "Error Sound: Toggle Cooldown On/Off",
+        "icon": "$(watch)"
+      },
+      {
         "command": "errorSound.openSettings",
         "title": "Error Sound: Open Settings",
         "icon": "$(gear)"

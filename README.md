@@ -30,6 +30,7 @@ Open the Command Palette (`Ctrl + Shift + P`) and run:
 - `Error Sound: Pick Custom Terminal Sound`: Add custom `.wav` or `.mp3` files for Terminal errors.
 - `Error Sound: Pick Custom Debugger Sound`: Add custom `.wav` or `.mp3` files for Debugger errors.
 - `Error Sound: Toggle On/Off`: Enable or mute all error sounds.
+- `Error Sound: Toggle Cooldown On/Off`: Turn anti spam cooldown on or off.
 - `Error Sound: Open Settings`: Open Error Sound configuration in VS Code Settings.
 
 ## Extension Settings
