@@ -1,6 +1,6 @@
 {
   "name": "dev-error-sound",
-  "displayName": "Error Sound",
+  "displayName": "Error Sound FX",
   "description": "Plays customizable error sounds whenever errors occur in your terminal, debugger, or code.",
   "version": "0.1.0",
   "publisher": "RyuzV",

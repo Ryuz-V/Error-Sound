@@ -1,4 +1,4 @@
-# Error Sound
+# Error Sound FX
 
 ![version](https://img.shields.io/badge/version-0.1.0-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![VS Code](https://img.shields.io/badge/VS%20Code-1.93.0%2B-blue)
 
